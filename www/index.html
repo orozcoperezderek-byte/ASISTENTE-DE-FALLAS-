@@ -85,6 +85,12 @@ header nav button[aria-selected=true]{background:var(--card);color:var(--ink);bo
 .pt{flex:1;min-width:0}.pnote{margin:4px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .pnew{flex-direction:column;border:2px solid var(--acc)}.pnew img{width:100%;height:auto;max-height:260px;cursor:default}.pnew .pt{width:100%;flex:none}
 .pnew textarea{min-height:110px;resize:vertical}.pr .btn{min-height:36px;font-size:13px}.pnew .btn{min-height:44px;font-size:15px}
+.kp{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}.kp div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.kp b{display:block;font:700 26px "Barlow Semi Condensed",sans-serif;overflow-wrap:anywhere}.kp span{font-size:14px;color:var(--mut)}
+.br{display:grid;grid-template-columns:minmax(90px,40%) 1fr 34px;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:4px 0;color:var(--ink);font:inherit;cursor:pointer;min-height:44px}
+.br.on .bl{font-weight:700;color:var(--acc)}.bl{font-size:15px;overflow-wrap:anywhere}.br b{text-align:right}
+.bt{height:14px;background:var(--bg);border-radius:7px;overflow:hidden;display:block}.bt i{display:block;height:100%;background:var(--acc);border-radius:7px}
+.wk{display:flex;align-items:flex-end;gap:6px;height:120px}.wk div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:12px;height:100%}.wk i{display:block;width:100%;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px}
+.top3 li{margin:2px 0}
 @media (max-width:640px){
 main{padding-bottom:100px}
 header nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));gap:4px}
@@ -102,14 +108,15 @@ header nav button[aria-selected=true]{background:var(--bg);color:var(--acc)}
  <div class="brand"><span class="logo" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></span><div><h1>Asistente de fallas</h1><p>Diagnóstico y solución paso a paso</p></div></div>
  <nav role="tablist">
   <button role="tab" data-v="diag" aria-selected="true"><span class="ic">🔍</span><span>Diagnosticar</span></button>
-  <button role="tab" data-v="reg" aria-selected="false"><span class="ic">📋</span><span>Registro</span></button>
-  <button role="tab" data-v="db" aria-selected="false"><span class="ic">📚</span><span>Base de datos</span></button>
+  <button role="tab" data-v="reg" aria-selected="false"><span class="ic">📊</span><span>Estadísticas</span></button>
+  <button role="tab" data-v="db" aria-selected="false"><span class="ic">📚</span><span>Base</span></button>
   <button role="tab" data-v="share" aria-selected="false"><span class="ic">🔄</span><span>Compartir</span></button>
  </nav>
 </header>
 
 <section id="diag">
  <div class="search"><input id="q" type="search" placeholder="Escribe el código o lo que ves (ej. E-204, lechosidad)" autocomplete="off" aria-label="Código o síntoma de la falla"></div>
+ <div class="search" style="margin-top:8px"><input id="mq" list="mqs" placeholder="Máquina o equipo (opcional, ej. Sopladora 2)" aria-label="Máquina o equipo" autocomplete="off" style="font-size:16px"></div><datalist id="mqs"></datalist>
  <div id="how" class="card hero" style="margin-top:14px"><h2>¿Qué le pasa a la máquina?</h2><p>Escribe lo que ves o el código de la falla y te guío paso a paso.</p>
   <ol class="how3"><li><span><b>Escribe</b> el código o el síntoma, por ejemplo “lechosidad” o “E-204”.</span></li><li><span><b>Revisa las causas</b>, ordenadas de la más probable a la menos probable.</span></li><li><span><b>Sigue los pasos</b> y márcalos al terminar. Al final confirma cuál fue la causa y la app aprende.</span></li></ol>
   <p class="meta">Prueba con una de estas fallas:</p><div class="chips" id="chips"></div></div>
@@ -118,7 +125,8 @@ header nav button[aria-selected=true]{background:var(--bg);color:var(--acc)}
 </section>
 
 <section id="reg" hidden>
- <div class="card">
+ <div id="dash"></div>
+ <div class="card"><h3>Historial de causas confirmadas</h3>
   <p class="meta">Cada vez que confirma la causa real de una falla, queda aquí y sube la probabilidad de esa causa en los próximos diagnósticos.</p>
   <div class="scroll" id="regTable"></div>
   <p><button class="btn" id="clearReg">Borrar registro</button></p>
@@ -194,13 +202,13 @@ function renderOld(text){const out=$("#out");
  <button class="btn" data-code="${esc(f.code)}" data-ci="${c.i}">Esta fue la causa</button></div>`).join("")}</article>`}).join("")}
 function chips(){$("#chips").innerHTML=DB.slice(0,8).map(f=>`<button class="chip" data-c="${esc(f.code)}">${esc(f.name.length>38?f.name.slice(0,36)+"…":f.name)}</button>`).join("")}
 function tables(){
- $("#regTable").innerHTML=LOG.length?`<table><thead><tr><th>Fecha</th><th>Falla</th><th>Causa confirmada</th></tr></thead><tbody>${LOG.slice().reverse().map(l=>{const f=DB.find(x=>x.code===l.code);const c=f&&f.causes[l.ci];return `<tr><td>${esc(l.d)}</td><td>${esc(l.code)}${f?" · "+esc(f.name):""}</td><td>${c?esc(c.c):"—"}</td></tr>`}).join("")}</tbody></table>`:'<p class="empty">📋 Aquí aparecerán las fallas que confirmes. Cuando resuelvas una, pulsa “Esta fue la causa” en el diagnóstico.</p>';
+ $("#regTable").innerHTML=LOG.length?`<table><thead><tr><th>Fecha</th><th>Falla</th><th>Causa confirmada</th><th>Máquina</th></tr></thead><tbody>${LOG.slice().reverse().map(l=>{const f=DB.find(x=>x.code===l.code);const c=f&&f.causes[l.ci];return `<tr><td>${esc(l.d)}</td><td>${esc(l.code)}${f?" · "+esc(f.name):""}</td><td>${c?esc(c.c):"—"}</td><td>${esc(l.mq||(f?f.mach:""))}</td></tr>`}).join("")}</tbody></table>`:'<p class="empty">📋 Aquí aparecerán las fallas que confirmes. Cuando resuelvas una, pulsa “Esta fue la causa” en el diagnóstico.</p>';
  $("#dbTable").innerHTML=`<table><thead><tr><th>Código</th><th>Nombre</th><th>Causas</th><th></th></tr></thead><tbody>${DB.map(f=>`<tr><td>${esc(f.code)}</td><td>${esc(f.name)}</td><td>${f.causes.length}</td><td><button class="btn" data-del="${esc(f.code)}">Eliminar</button></td></tr>`).join("")}</tbody></table>`}
 function refresh(){chips();tables();render($("#q").value)}
 document.addEventListener("click",e=>{const t=e.target.closest("button")||e.target;
  if(t.dataset.v){document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b===t));["diag","reg","db","share"].forEach(v=>$("#"+v).hidden=v!==t.dataset.v)}
  if(t.dataset.c){$("#q").value=t.dataset.c;render(t.dataset.c)}
- if(t.dataset.ci!==undefined){LOG.push({code:t.dataset.code,ci:+t.dataset.ci,d:new Date().toLocaleString("es-CO",{dateStyle:"short",timeStyle:"short"})});save();refresh();toast("¡Gracias! Quedó registrado. La próxima vez esta causa se sugerirá antes.")}
+ if(t.dataset.ci!==undefined){LOG.push({ts:Date.now(),mq:mqVal(t.dataset.code),code:t.dataset.code,ci:+t.dataset.ci,d:new Date().toLocaleString("es-CO",{dateStyle:"short",timeStyle:"short"})});save();refresh();toast("¡Gracias! Quedó registrado. La próxima vez esta causa se sugerirá antes.")}
  if(t.dataset.del){DB=DB.filter(f=>f.code!==t.dataset.del);save();refresh()}});
 $("#q").addEventListener("input",e=>render(e.target.value));
 $("#clearReg").onclick=()=>{LOG=[];save();refresh()};
@@ -273,6 +281,41 @@ async function importPack(file){const m=$("#shm");m.textContent="Leyendo…";try
  }catch(e){m.textContent="Ese archivo no es un paquete válido de esta app."}}
 $("#sendPack").onclick=sendPack;$("#recvPack").onchange=e=>{const f=e.target.files[0];if(f)importPack(f);e.target.value=""};
 $("#myName").value=myName();$("#myName").oninput=e=>{try{localStorage.setItem("dx-name",e.target.value.trim())}catch(x){}};
+const mqVal=c=>{const v=$("#mq").value.trim();if(v)return v;const f=DB.find(x=>x.code===c);return f&&f.mach!=="—"?f.mach:""};
+try{$("#mq").value=localStorage.getItem("dx-mq")||""}catch(e){}
+$("#mq").oninput=e=>{try{localStorage.setItem("dx-mq",e.target.value.trim())}catch(x){}};
+const ST={mq:"",per:0,demo:false,sel:""};
+const nameOf=c=>{const f=DB.find(x=>x.code===c);return f?f.name:c};
+function parseD(d){const m=/(\d+)\/(\d+)\/(\d+)[, ]+\s*(\d+):(\d+)/.exec(d||"");if(!m)return 0;let y=+m[3];if(y<100)y+=2000;return new Date(y,m[2]-1,+m[1],+m[4],+m[5]).getTime()}
+function evs(){if(ST.demo){const o=[],ms=["Sopladora 1","Sopladora 2","Llenadora"],now=Date.now();let s=7;const r=()=>(s=(s*9301+49297)%233280)/233280;DB.forEach((f,i)=>{const n=Math.round(1+r()*10/(i%4+1));for(let k=0;k<n;k++)o.push({code:f.code,ci:Math.floor(r()*r()*f.causes.length),mq:ms[Math.floor(r()*3)],ts:now-Math.floor(r()*80)*864e5})});return o}
+ return LOG.map(l=>{const f=DB.find(x=>x.code===l.code);return{code:l.code,ci:l.ci,mq:l.mq||(f&&f.mach&&f.mach!=="—"?f.mach:"Sin máquina"),ts:l.ts||parseD(l.d)}})}
+const cnt=(a,f)=>{const m={};a.forEach(e=>{const k=f(e);m[k]=(m[k]||0)+1});return Object.entries(m).map(([k,n])=>({k,n})).sort((a,b)=>b.n-a.n)};
+const bars=(rows,at,cur)=>{const mx=Math.max(1,...rows.map(r=>r.n));return rows.map(r=>`<button class="br${cur===r.k?" on":""}" data-${at}="${esc(r.k)}"><span class="bl">${esc(r.l)}</span><span class="bt"><i style="width:${Math.round(r.n/mx*100)}%"></i></span><b>${r.n}</b></button>`).join("")};
+function drawDash(){const el=$("#dash");if(!el)return;
+ const all=evs(),day=864e5,now=Date.now(),cut=ST.per?now-ST.per*day:0,inP=all.filter(e=>!cut||e.ts>=cut),ev=inP.filter(e=>!ST.mq||e.mq===ST.mq);
+ const mqs=[...new Set(all.map(e=>e.mq))].sort();if(ST.mq&&!mqs.includes(ST.mq))ST.mq="";
+ const byF=cnt(ev,e=>e.code).map(r=>({...r,l:r.k+" · "+nameOf(r.k)})),byM=cnt(inP,e=>e.mq).map(r=>({...r,l:r.k}));
+ let h=`<div class="card"><h2>Estadísticas de fallas</h2><div class="row"><div><label for="dMq">Máquina</label><select id="dMq"><option value="">Todas</option>${mqs.map(m=>`<option${m===ST.mq?" selected":""}>${esc(m)}</option>`).join("")}</select></div><div><label for="dPer">Período</label><select id="dPer">${[[0,"Todo"],[7,"Últimos 7 días"],[30,"Últimos 30 días"],[90,"Últimos 90 días"]].map(p=>`<option value="${p[0]}"${p[0]===ST.per?" selected":""}>${p[1]}</option>`).join("")}</select></div></div>`;
+ if(ST.demo)h+=`<div class="safe"><b>Datos de ejemplo.</b> No son reales. <button class="btn" data-ddemo="0">Salir del ejemplo</button></div>`;
+ h+=`</div>`;
+ if(!all.length){el.innerHTML=h+`<div class="card empty"><p><b>Aún no hay datos para mostrar.</b></p><p>Cada vez que resuelvas una falla y pulses “Esta fue la causa”, queda registrada aquí. Indica la máquina en la pantalla de diagnóstico para agrupar por máquina.</p><button class="btn p" data-ddemo="1">Ver un ejemplo</button></div>`;return}
+ const tf=byF[0],tm=byM[0];
+ h+=`<div class="kp"><div><b>${ev.length}</b><span>Eventos registrados</span></div><div><b>${byF.length}</b><span>Fallas distintas</span></div><div><b>${tf?esc(tf.k):"—"}</b><span>${tf?"Más recurrente ("+tf.n+")":"Sin datos"}</span></div><div><b>${tm?esc(tm.k):"—"}</b><span>${tm?"Máquina con más fallas ("+tm.n+")":"Sin datos"}</span></div></div>`;
+ h+=`<div class="card"><h3>Fallas más recurrentes${ST.mq?" · "+esc(ST.mq):""}</h3><p class="meta">Toca una barra para ver sus causas.</p>${byF.length?bars(byF.slice(0,8),"dsel",ST.sel):'<p class="empty">Sin eventos en este período.</p>'}`;
+ if(ST.sel){const f=DB.find(x=>x.code===ST.sel),es=ev.filter(e=>e.code===ST.sel),last=Math.max(0,...es.map(e=>e.ts)),cs=cnt(es,e=>e.ci).map(r=>({...r,l:f&&f.causes[r.k]?f.causes[r.k].c:"Causa "+(+r.k+1)}));
+  h+=`<div class="safe"><b>${esc(ST.sel)} · ${esc(nameOf(ST.sel))}</b><br>${es.length} veces${last?" · última: "+new Date(last).toLocaleDateString("es-CO"):""}<p class="meta" style="margin:8px 0 0">Causas confirmadas:</p>${bars(cs,"dx","")}<button class="btn p" data-dgo="${esc(ST.sel)}">Abrir diagnóstico</button></div>`}
+ h+=`</div><div class="card"><h3>Eventos por máquina</h3><p class="meta">Toca una máquina para filtrar todo el panel.</p>${bars(byM,"dmq",ST.mq)}</div>`;
+ if(!ST.mq&&byM.length>1)h+=`<div class="card"><h3>Top 3 fallas por máquina</h3>${byM.map(m=>`<p style="margin:10px 0 2px"><b>${esc(m.k)}</b></p><ol class="top3">${cnt(inP.filter(e=>e.mq===m.k),e=>e.code).slice(0,3).map(r=>`<li>${esc(r.k)} · ${esc(nameOf(r.k))} <b>(${r.n})</b></li>`).join("")}</ol>`).join("")}</div>`;
+ const wk=Array(8).fill(0);ev.forEach(e=>{if(e.ts){const i=Math.floor((now-e.ts)/(7*day));if(i>=0&&i<8)wk[7-i]++}});const mx=Math.max(1,...wk);
+ h+=`<div class="card"><h3>Tendencia semanal</h3><p class="meta">Eventos por semana, de la más antigua a la actual.</p><div class="wk">${wk.map(n=>`<div><span>${n}</span><i style="height:${Math.round(n/mx*80)}%"></i></div>`).join("")}</div></div>`;
+ el.innerHTML=h}
+$("#dash").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.dsel!==undefined)ST.sel=ST.sel===d.dsel?"":d.dsel;else if(d.dmq!==undefined)ST.mq=ST.mq===d.dmq?"":d.dmq;
+ else if(d.ddemo!==undefined){ST.demo=d.ddemo==="1";ST.sel="";ST.mq=""}
+ else if(d.dgo){document.querySelector('nav [data-v="diag"]').click();$("#q").value=d.dgo;render(d.dgo);scrollTo(0,0);return}
+ else return;drawDash()});
+$("#dash").addEventListener("change",e=>{if(e.target.id==="dMq")ST.mq=e.target.value;if(e.target.id==="dPer")ST.per=+e.target.value;ST.sel="";drawDash()});
+const _tb=tables;tables=function(){_tb();$("#mqs").innerHTML=[...new Set([...LOG.map(l=>l.mq).filter(Boolean),...DB.map(f=>f.mach).filter(m=>m&&m!=="—")])].map(m=>`<option value="${esc(m)}">`).join("");drawDash()};
 load();refresh();
 </script>
 </body>
