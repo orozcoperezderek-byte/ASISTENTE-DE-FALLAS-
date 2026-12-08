@@ -1,0 +1,13 @@
+ASISTENTE DE FALLAS - Proyecto para generar el APK
+
+1. Cree una cuenta gratis en github.com y un repositorio nuevo (privado o publico).
+2. Suba TODO el contenido de esta carpeta al repositorio (Add file > Upload files).
+   Si la carpeta oculta .github no se sube, cree el archivo en GitHub con
+   Add file > Create new file, escriba como nombre:  .github/workflows/build-apk.yml
+   y pegue el contenido del archivo build-apk.yml.txt.
+3. Vaya a la pestana Actions, abra "Construir APK" y espere unos 5 a 10 minutos.
+4. Entre a la ejecucion terminada y descargue "asistente-fallas-apk" (Artifacts).
+5. Descomprima el zip: dentro esta app-debug.apk. Envielo al celular e instalelo.
+   En Android hay que permitir "instalar apps desconocidas" para el navegador o WhatsApp.
+
+Para cambiar las fallas: edite el arreglo SEED en www/index.html y vuelva a subirlo.

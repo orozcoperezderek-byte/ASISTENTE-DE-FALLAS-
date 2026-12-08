@@ -1,0 +1,9 @@
+{
+ "appId": "com.taller.asistentefallas",
+ "appName": "Asistente de fallas",
+ "webDir": "www",
+ "backgroundColor": "#16252f",
+ "android": {
+  "backgroundColor": "#16252f"
+ }
+}

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diagnóstico de fallas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#16252f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Asistente de fallas">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;600;700&family=Barlow:wght@400;500&display=swap">
+<style>
+:root{--bg:#e8edf0;--card:#fff;--ink:#16252f;--mut:#5a6b77;--line:#c7d1d8;--acc:#0b6e6a;--accT:#fff;--hi:#b3261e;--mid:#a86400;--lo:#2e7d32;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a21;--card:#17262f;--ink:#e6eef2;--mut:#93a5b1;--line:#2c4150;--acc:#4fc3bb;--accT:#08201f;--hi:#ff8a80;--mid:#ffb74d;--lo:#81c784;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a21;--card:#17262f;--ink:#e6eef2;--mut:#93a5b1;--line:#2c4150;--acc:#4fc3bb;--accT:#08201f;--hi:#ff8a80;--mid:#ffb74d;--lo:#81c784;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+h1,h2,h3,.t{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;margin:0}
+main{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:30px;font-weight:700}
+nav{display:flex;gap:6px}
+nav button,.btn{font:600 15px "Barlow Semi Condensed",sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:6px;cursor:pointer}
+nav button[aria-selected=true],.btn.p{background:var(--acc);color:var(--accT);border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.search{display:flex;gap:8px}
+input,select,textarea{font:inherit;width:100%;padding:12px 14px;border:2px solid var(--ink);border-radius:6px;background:var(--card);color:var(--ink)}
+.search input{font-size:20px;font-family:"Barlow Semi Condensed",sans-serif}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 18px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:4px 12px;font-size:14px;cursor:pointer}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:14px}
+.sev{display:inline-block;font:700 13px "Barlow Semi Condensed",sans-serif;padding:2px 10px;border-radius:4px;border:2px solid currentColor}
+.Alta{color:var(--hi)}.Media{color:var(--mid)}.Baja{color:var(--lo)}
+.meta{color:var(--mut);font-size:14px}
+.warn{border-left:5px solid var(--hi);background:var(--bg);padding:10px 12px;margin:12px 0;border-radius:0 6px 6px 0}
+.cause{border-top:1px solid var(--line);padding:12px 0}
+.cause:first-of-type{border-top:0}
+.bar{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin:6px 0 8px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.steps{margin:6px 0 10px;padding-left:0;list-style:none}
+.steps li{display:flex;gap:10px;align-items:flex-start;padding:3px 0}
+.steps input{width:20px;height:20px;margin-top:3px;padding:0;accent-color:var(--acc)}
+.steps input:checked+span{text-decoration:line-through;color:var(--mut)}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1 1 200px}
+label{display:block;font-weight:500;margin:10px 0 4px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll{overflow-x:auto}
+.empty{color:var(--mut);text-align:center;padding:24px}
+[hidden]{display:none!important}
+body{font-size:17px}h1{font-size:28px}.card{border-radius:14px}.btn{min-height:44px}.chip{min-height:36px}
+.hero{border:2px solid var(--acc)}.hero h2{font-size:24px}
+.how3{margin:12px 0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:h}
+.how3 li{counter-increment:h;display:flex;gap:12px;align-items:flex-start}
+.how3 li::before{content:counter(h);flex:none;width:30px;height:30px;border-radius:50%;background:var(--acc);color:var(--accT);font:700 17px/30px "Barlow Semi Condensed",sans-serif;text-align:center}
+.cause,.cause:first-of-type{border:1px solid var(--line);border-radius:12px;padding:0 14px 12px;margin:10px 0;background:var(--bg)}
+.cause summary{display:flex;gap:10px;align-items:center;padding:12px 0;cursor:pointer;list-style:none}
+.cause summary::-webkit-details-marker{display:none}
+.num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--card);text-align:center;font:700 16px/28px "Barlow Semi Condensed",sans-serif}
+.ct{flex:1;font-weight:600}.pc{font:700 20px "Barlow Semi Condensed",sans-serif}
+.tag{font-style:normal;font-size:13px;background:var(--acc);color:var(--accT);padding:1px 8px;border-radius:10px;margin-left:6px;white-space:nowrap}
+.steps li{display:block}.steps label{display:flex;gap:10px;align-items:flex-start;margin:0;font-weight:400;cursor:pointer}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.safe{background:var(--bg);border:2px solid var(--mid);border-radius:10px;padding:10px 14px;margin:12px 0}
+.aid summary{cursor:pointer;color:var(--acc);font-weight:600;margin:8px 0}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;background:var(--ink);color:var(--card);padding:12px 16px;border-radius:10px;z-index:20}
+html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}body{overflow-wrap:break-word;-webkit-tap-highlight-color:transparent}button{touch-action:manipulation}
+header{margin:-20px -16px 18px;padding:16px;background:var(--ink);color:var(--card);border-radius:0 0 18px 18px}
+.brand{display:flex;align-items:center;gap:12px}.brand h1{font-size:24px;line-height:1.1}.brand p{margin:2px 0 0;font-size:14px;opacity:.8}
+.logo{flex:none;width:44px;height:44px;border-radius:10px;background:var(--acc);color:var(--accT);display:grid;place-items:center}
+nav button{display:flex;align-items:center;gap:6px}.ic{font-size:18px;line-height:1}
+header nav button{background:transparent;color:var(--card);border-color:rgba(127,127,127,.55)}
+header nav button[aria-selected=true]{background:var(--card);color:var(--ink);border-color:var(--card)}
+.foot{margin-top:24px;text-align:center;color:var(--mut);font-size:14px}
+@media (max-width:640px){
+main{padding-bottom:100px}
+header nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));gap:4px}
+header nav button{flex:1;flex-direction:column;justify-content:center;gap:2px;border:0;border-radius:10px;font-size:14px;min-height:52px;color:var(--mut);background:transparent}
+header nav button[aria-selected=true]{background:var(--bg);color:var(--acc)}
+.toast{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+.acts .btn{flex:1 1 100%}
+.search input{font-size:18px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand"><span class="logo" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></span><div><h1>Asistente de fallas</h1><p>Diagnóstico y solución paso a paso</p></div></div>
+ <nav role="tablist">
+  <button role="tab" data-v="diag" aria-selected="true"><span class="ic">🔍</span><span>Diagnosticar</span></button>
+  <button role="tab" data-v="reg" aria-selected="false"><span class="ic">📋</span><span>Registro</span></button>
+  <button role="tab" data-v="db" aria-selected="false"><span class="ic">📚</span><span>Base de datos</span></button>
+ </nav>
+</header>
+
+<section id="diag">
+ <div class="search"><input id="q" type="search" placeholder="Escribe el código o lo que ves (ej. E-204, lechosidad)" autocomplete="off" aria-label="Código o síntoma de la falla"></div>
+ <div id="how" class="card hero" style="margin-top:14px"><h2>¿Qué le pasa a la máquina?</h2><p>Escribe lo que ves o el código de la falla y te guío paso a paso.</p>
+  <ol class="how3"><li><span><b>Escribe</b> el código o el síntoma, por ejemplo “lechosidad” o “E-204”.</span></li><li><span><b>Revisa las causas</b>, ordenadas de la más probable a la menos probable.</span></li><li><span><b>Sigue los pasos</b> y márcalos al terminar. Al final confirma cuál fue la causa y la app aprende.</span></li></ol>
+  <p class="meta">Prueba con una de estas fallas:</p><div class="chips" id="chips"></div></div>
+ <div id="out" style="margin-top:14px"></div>
+ <div id="toast" class="toast" role="status" hidden></div>
+</section>
+
+<section id="reg" hidden>
+ <div class="card">
+  <p class="meta">Cada vez que confirma la causa real de una falla, queda aquí y sube la probabilidad de esa causa en los próximos diagnósticos.</p>
+  <div class="scroll" id="regTable"></div>
+  <p><button class="btn" id="clearReg">Borrar registro</button></p>
+ </div>
+</section>
+
+<section id="db" hidden>
+ <div class="card">
+  <h2>Agregar o actualizar una falla</h2>
+  <div class="row">
+   <div><label for="fCode">Código</label><input id="fCode" placeholder="E-600"></div>
+   <div><label for="fName">Nombre</label><input id="fName" placeholder="Falla de ejemplo"></div>
+  </div>
+  <div class="row">
+   <div><label for="fMach">Máquina</label><input id="fMach" placeholder="Prensa hidráulica P-3"></div>
+   <div><label for="fSev">Severidad</label><select id="fSev"><option>Alta</option><option selected>Media</option><option>Baja</option></select></div>
+  </div>
+  <label for="fMan">Referencia del manual</label><input id="fMan" placeholder="Manual de servicio, sección 7.2">
+  <label for="fSafe">Advertencia de seguridad (opcional)</label><input id="fSafe">
+  <label for="fCauses">Causas y pasos, una causa por línea</label>
+  <textarea id="fCauses" rows="5" placeholder="Filtro obstruido | Apagar y bloquear el equipo; Retirar el filtro; Limpiar o reemplazar"></textarea>
+  <p class="meta">Formato: causa | paso 1; paso 2; paso 3. La primera causa se considera la más probable.</p>
+  <p><button class="btn p" id="saveF">Guardar falla</button> <span id="msg" class="meta" role="status"></span></p>
+ </div>
+ <div class="card">
+  <h2>Fallas en la base</h2>
+  <div class="scroll" id="dbTable"></div>
+  <p style="display:flex;gap:8px;flex-wrap:wrap">
+   <button class="btn" id="exp">Copiar base como JSON</button>
+   <button class="btn" id="imp">Importar JSON pegado</button>
+   <button class="btn" id="reset">Restaurar base original</button>
+  </p>
+  <textarea id="json" rows="4" placeholder="Pegue aquí un JSON para importar" aria-label="JSON"></textarea>
+ </div>
+</section>
+<p class="foot">Guía de apoyo basada en los manuales cargados. Ante cualquier duda, consulta a personal especializado.</p>
+</main>
+
+<script>
+const SEED=[{"code":"ENV-01","name":"Microfisuración: lechosidad en el lado interior del envase","mach":"Proceso de soplado","sev":"Media","man":"Manual de operación C 2 (TD12000052 ES 07), cap. 9.4.1, p. 279","warn":"Trabaje con la máquina fría. Si debe abrir componentes a presión, despresurice y proteja contra reconexión. Fallos no descritos: personal especializado.","causes":[{"c":"Preforma demasiado fría","p":40,"s":["Aumentar la potencia calorífica total (manual de la pantalla táctil)"]},{"c":"Presión de presoplado P1 excesiva","p":30,"s":["Reducir la presión de presoplado P1 (manual de la pantalla táctil)"]},{"c":"Tiempo de presoplado P1 insuficiente: la presión de soplado final P2 empieza demasiado pronto","p":20,"s":["Regular la presión de presoplado P1 (manual de la pantalla táctil)"]},{"c":"La preforma se enfría demasiado","p":15,"s":["Reducir la alimentación de aire de la refrigeración de preformas (cap. Elementos de mando)","O desconectar los ventiladores individuales de la refrigeración de preformas (manual de la pantalla táctil)"]},{"c":"Potencia insuficiente del radiador de infrarrojos","p":10,"s":["Comprobar la alimentación de corriente de los radiadores de infrarrojos","O aumentar su potencia calorífica (manual de la pantalla táctil)","O limpiar o sustituir los radiadores (caps. Mantenimiento y Limpieza)"]},{"c":"La varilla de estirado toca la preforma en algunas estaciones de soplado","p":10,"s":["Ajustar los parámetros de soplado (manual de la pantalla táctil)"]},{"c":"La varilla de estirado toca la preforma en una sola estación de soplado","p":10,"s":["Comprobar la válvula de presoplado de esa estación (cap. Mantenimiento)"]}]},{"code":"ENV-02","name":"Cristalinidad excesiva: lechosidad en todo el lado exterior del envase","mach":"Proceso de soplado","sev":"Media","man":"Manual de operación C 2 (TD12000052 ES 07), cap. 9.4.1, p. 279","warn":"Trabaje con la máquina fría. Si debe abrir componentes a presión, despresurice y proteja contra reconexión. Fallos no descritos: personal especializado.","causes":[{"c":"Las preformas se calientan excesivamente","p":40,"s":["Reducir la potencia calorífica general (manual de la pantalla táctil)"]},{"c":"La preforma se enfría insuficientemente","p":30,"s":["Aumentar la alimentación de aire de la refrigeración de preformas (cap. Elementos de mando)","O conectar los ventiladores individuales de la refrigeración de preformas (manual de la pantalla táctil)"]}]},{"code":"ENV-03","name":"Cristalinidad demasiado elevada: lechosidad en un solo lado exterior del envase","mach":"Módulo de calentamiento","sev":"Media","man":"Manual de operación C 2 (TD12000052 ES 07), cap. 9.4.1, p. 280","warn":"Trabaje con la máquina fría. Si debe abrir componentes a presión, despresurice y proteja contra reconexión. Fallos no descritos: personal especializado.","causes":[{"c":"El mandril de calentamiento no gira o no gira de manera continua","p":40,"s":["Comprobar el mandril y el accionamiento de la cadena con mandriles"]},{"c":"La preforma toca las placas de refrigeración, toberas de aire, cajas de calentamiento o placas de apantallamiento","p":30,"s":["Comprobar el trayecto de las preformas a través del módulo de calentamiento","Ajustar los componentes correspondientes"]}]},{"code":"ENV-04","name":"Grosor de pared del envase escaso o excesivo","mach":"Proceso de soplado","sev":"Media","man":"Manual de operación C 2 (TD12000052 ES 07), cap. 9.4.1, p. 280","warn":"Trabaje con la máquina fría. Si debe abrir componentes a presión, despresurice y proteja contra reconexión. Fallos no descritos: personal especializado.","causes":[{"c":"Perfil de calentamiento incorrecto","p":40,"s":["Corregir el perfil de calentamiento (manual de la pantalla táctil)"]},{"c":"Temporización insuficiente o excesiva","p":30,"s":["Corregir los parámetros de soplado (manual de la pantalla táctil)"]}]},{"code":"ENV-05","name":"Grosor insuficiente en la pared y la base del envase","mach":"Proceso de soplado","sev":"Media","man":"Manual de operación C 2 (TD12000052 ES 07), cap. 9.4.1, p. 280","warn":"Trabaje con la máquina fría. Si debe abrir componentes a presión, despresurice y proteja contra reconexión. Fallos no descritos: personal especializado.","causes":[{"c":"El extremo inferior de la preforma se calienta excesivamente","p":40,"s":["Corregir el perfil de calentamiento (manual de la pantalla táctil)"]},{"c":"La zona del hombro de las preformas se calienta demasiado","p":30,"s":["Corregir el perfil de calentamiento (manual de la pantalla táctil)"]},{"c":"Tiempo de presoplado o temporización entre estirado y presoplado insuficiente","p":20,"s":["Corregir el punto de conexión del presoplado (manual de la pantalla táctil)"]},{"c":"Daños en el cilindro de estirado","p":15,"s":["Encomendar la reparación o sustitución del cilindro de estirado a personal especializado"]}]},{"code":"ENV-06","name":"Exceso de material en la base del envase","mach":"Proceso de soplado","sev":"Media","man":"Manual de operación C 2 (TD12000052 ES 07), cap. 9.4.1, p. 280","warn":"Trabaje con la máquina fría. Si debe abrir componentes a presión, despresurice y proteja contra reconexión. Fallos no descritos: personal especializado.","causes":[{"c":"El extremo inferior de la preforma no se calienta lo suficiente","p":40,"s":["Corregir el perfil de calentamiento (manual de la pantalla táctil)"]},{"c":"La zona del hombro de las preformas no se calienta lo suficiente","p":30,"s":["Corregir el perfil de calentamiento (manual de la pantalla táctil)"]},{"c":"Tiempo de presoplado excesivo o temporización excesiva entre estirado y presoplado","p":20,"s":["Corregir el punto de conexión del presoplado (manual de la pantalla táctil)"]},{"c":"Daños en el cilindro de estirado","p":15,"s":["Encomendar la reparación o sustitución del cilindro de estirado a personal especializado"]}]},{"code":"ENV-07","name":"Deformación o daños en la rosca o el anillo del cuello del envase","mach":"Proceso de soplado / calentamiento","sev":"Media","man":"Manual de operación C 2 (TD12000052 ES 07), cap. 9.4.1, p. 280","warn":"Trabaje con la máquina fría. Si debe abrir componentes a presión, despresurice y proteja contra reconexión. Fallos no descritos: personal especializado.","causes":[{"c":"Presión excesiva en el soplado final P2","p":40,"s":["Reducir la presión del soplado final P2 (manual de la pantalla táctil)"]},{"c":"Preformas mal posicionadas sobre el mandril de calentamiento","p":30,"s":["Comprobar o sustituir el mandril de calentamiento"]},{"c":"Caudal de aire insuficiente en las placas de refrigeración o temperatura demasiado alta de la placa","p":20,"s":["Comprobar el caudal de aire y el refrigerador","Ajustar el caudal de aire"]}]},{"code":"ENV-08","name":"Deformaciones en el cuerpo del envase","mach":"Molde de soplado","sev":"Media","man":"Manual de operación C 2 (TD12000052 ES 07), cap. 9.4.1, p. 281","warn":"Trabaje con la máquina fría. Si debe abrir componentes a presión, despresurice y proteja contra reconexión. Fallos no descritos: personal especializado.","causes":[{"c":"El cojín compensador de presión del molde no se cierra completamente","p":40,"s":["Comprobar el cojín compensador de presión y el sistema mecánico del molde"]}]},{"code":"ENV-09","name":"Retractilado en la zona del fondo del envase","mach":"Calentamiento / molde","sev":"Media","man":"Manual de operación C 2 (TD12000052 ES 07), cap. 9.4.1, p. 281","warn":"Trabaje con la máquina fría. Si debe abrir componentes a presión, despresurice y proteja contra reconexión. Fallos no descritos: personal especializado.","causes":[{"c":"El extremo inferior de la preforma se calienta excesivamente","p":40,"s":["Reducir la potencia calorífica del nivel inferior de la caja de calentamiento (manual de la pantalla táctil)"]},{"c":"Refrigeración insuficiente de la base del molde","p":30,"s":["Comprobar la temperatura y el caudal del agua de refrigeración de la base del molde","Encomendar la eliminación del incidente a personal especializado"]}]},{"code":"ENV-10","name":"Envases demasiado pequeños o no soplados completamente","mach":"Molde / aire de soplado","sev":"Media","man":"Manual de operación C 2 (TD12000052 ES 07), cap. 9.4.1, p. 281","warn":"Trabaje con la máquina fría. Si debe abrir componentes a presión, despresurice y proteja contra reconexión. Fallos no descritos: personal especializado.","causes":[{"c":"Retractilado excesivo por refrigeración insuficiente de los moldes","p":40,"s":["Comprobar la alimentación de agua de refrigeración","Comprobar y ajustar el caudal y la temperatura del agua de refrigeración"]},{"c":"Duración del soplado final insuficiente","p":30,"s":["Corregir los parámetros de soplado (manual de la pantalla táctil)"]},{"c":"Presión ajustada para el soplado final P2 insuficiente","p":20,"s":["Aumentar la presión del soplado final P2 (manual de la pantalla táctil)"]},{"c":"Daños en la válvula magnética del aire de soplado P2","p":15,"s":["Encomendar la sustitución de la válvula magnética del aire de soplado P2 a personal especializado"]}]},{"code":"LAM-01","name":"Lámpara de control “Fallo general/Pantalla táctil” encendida","mach":"Estación de mando principal","sev":"Media","man":"Manual de operación C 2 (TD12000052 ES 07), cap. 9.3.1, p. 278","warn":"Trabaje con la máquina fría. Si debe abrir componentes a presión, despresurice y proteja contra reconexión. Fallos no descritos: personal especializado.","causes":[{"c":"Fallos o avisos de la máquina que requieren intervención del operario","p":40,"s":["Determinar el fallo en la pantalla táctil y eliminarlo o encomendar su eliminación","Pulsar el botón “Confirmación” en la posición indicada de la pantalla táctil"]}]},{"code":"LAM-02","name":"Lámpara de control “Fallo general/Pantalla táctil” parpadea","mach":"Estación de mando principal","sev":"Media","man":"Manual de operación C 2 (TD12000052 ES 07), cap. 9.3.1, p. 278","warn":"Trabaje con la máquina fría. Si debe abrir componentes a presión, despresurice y proteja contra reconexión. Fallos no descritos: personal especializado.","causes":[{"c":"Fallo de comunicación entre la pantalla táctil y el PLC","p":40,"s":["Encomendar la eliminación del fallo a personal especializado"]}]},{"code":"LAM-03","name":"Botón luminoso “Confirmación” iluminado","mach":"Estación de mando principal","sev":"Media","man":"Manual de operación C 2 (TD12000052 ES 07), cap. 9.3.1, p. 278","warn":"Trabaje con la máquina fría. Si debe abrir componentes a presión, despresurice y proteja contra reconexión. Fallos no descritos: personal especializado.","causes":[{"c":"Fallos de la máquina pendientes de confirmar","p":40,"s":["Determinar el fallo en la pantalla táctil y eliminarlo o encomendar su eliminación","Pulsar el botón “Confirmación” en la posición indicada de la pantalla táctil"]}]},{"code":"LAM-04","name":"Botón luminoso “Confirmación circuito de seguridad” iluminado","mach":"Armario de distribución","sev":"Media","man":"Manual de operación C 2 (TD12000052 ES 07), cap. 9.3.2, p. 278","warn":"Los fallos del armario de distribución solo los elimina personal eléctrico especializado y autorizado.","causes":[{"c":"Fallos en el armario de distribución","p":40,"s":["El fallo debe eliminarse por personal especializado autorizado y con la formación correspondiente","Pulsar el botón “Confirmación” cuando se haya eliminado el fallo"]}]},{"code":"LAM-05","name":"Pulsador luminoso “Confirmación” del cambio automático de molde de soplado iluminado de forma permanente","mach":"Revestimiento protector / cambio de molde","sev":"Media","man":"Manual de operación C 2 (TD12000052 ES 07), cap. 9.3.3, p. 278","warn":"Trabaje con la máquina fría. Si debe abrir componentes a presión, despresurice y proteja contra reconexión. Fallos no descritos: personal especializado.","causes":[{"c":"Fallo durante el bloqueo por moldes de soplado insertados incorrectamente","p":40,"s":["Presionar el pulsador negro de función manual","Si tras varios intentos los moldes no se desbloquean, encomendar la eliminación a personal especializado autorizado","Pulsar el botón “Confirmación” cuando se haya eliminado el fallo","Pulsar el botón “Con.”"]}]},{"code":"LAM-06","name":"Lámpara de columna en amarillo","mach":"Lámpara de columna","sev":"Media","man":"Manual de operación C 2 (TD12000052 ES 07), cap. 9.3.4, p. 278","warn":"Trabaje con la máquina fría. Si debe abrir componentes a presión, despresurice y proteja contra reconexión. Fallos no descritos: personal especializado.","causes":[{"c":"Fallo o aviso de la máquina que requiere intervención del operario","p":40,"s":["Determinar el fallo en la pantalla táctil y eliminarlo o encomendar su eliminación","Pulsar el botón “Confirmación” cuando se haya eliminado el fallo"]}]}];
+const $=s=>document.querySelector(s);
+const norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let DB=JSON.parse(JSON.stringify(SEED)),LOG=[];
+function load(){try{const d=localStorage.getItem("dx-db"),l=localStorage.getItem("dx-log");if(d)DB=JSON.parse(d);if(l)LOG=JSON.parse(l)}catch(e){}}
+function save(){try{localStorage.setItem("dx-db",JSON.stringify(DB));localStorage.setItem("dx-log",JSON.stringify(LOG))}catch(e){}}
+function score(f,text){const t=norm(text);if(!t)return 0;const code=norm(f.code),nm=norm(f.name),all=nm+" "+norm(f.mach)+" "+f.causes.map(c=>norm(c.c)).join(" ");
+ if(code.replace(/ /g,"")===t.replace(/ /g,""))return 100;if(code.includes(t))return 80;if(nm.includes(t))return 70;
+ const w=t.split(" ").filter(x=>x.length>1);if(!w.length)return 0;const h=w.filter(x=>nm.includes(x)).length*2+w.filter(x=>all.includes(x)).length;return h?10+h:0}
+function ranked(f){const n=f.causes.map((c,i)=>({...c,i,w:c.p+LOG.filter(l=>l.code===f.code&&l.ci===i).length*8}));const tot=n.reduce((a,c)=>a+c.w,0)||1;n.forEach(c=>c.pct=Math.round(c.w/tot*100));return n.sort((a,b)=>b.w-a.w)}
+function renderOld(text){const out=$("#out");
+ if(!norm(text)){out.innerHTML='<p class="empty">Escriba un código (por ejemplo E-101) o palabras como “presión baja” para ver causas y soluciones.</p>';return}
+ const r=DB.map(f=>({f,s:score(f,text)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,3);
+ if(!r.length){out.innerHTML='<p class="empty">No hay fallas que coincidan con “'+esc(text)+'”. Revise el código o agréguela en Base de datos.</p>';return}
+ out.innerHTML=r.map(({f})=>{const cs=ranked(f);return `<article class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h2>${esc(f.code)} · ${esc(f.name)}</h2><span class="sev ${f.sev}">Severidad ${esc(f.sev)}</span></div>
+ <div class="meta">${esc(f.mach)} · ${esc(f.man)}</div>${f.warn?`<div class="warn"><b>Seguridad:</b> ${esc(f.warn)}</div>`:""}
+ <h3 style="margin-top:14px">Posibles causas</h3>
+ ${cs.map(c=>`<div class="cause"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c.c)}</b><span class="t">${c.pct} %</span></div><div class="bar"><i style="width:${c.pct}%"></i></div>
+ <ul class="steps">${c.s.map(s=>`<li><input type="checkbox" aria-label="Paso hecho"><span>${esc(s)}</span></li>`).join("")}</ul>
+ <button class="btn" data-code="${esc(f.code)}" data-ci="${c.i}">Esta fue la causa</button></div>`).join("")}</article>`}).join("")}
+function chips(){$("#chips").innerHTML=DB.slice(0,8).map(f=>`<button class="chip" data-c="${esc(f.code)}">${esc(f.name.length>38?f.name.slice(0,36)+"…":f.name)}</button>`).join("")}
+function tables(){
+ $("#regTable").innerHTML=LOG.length?`<table><thead><tr><th>Fecha</th><th>Falla</th><th>Causa confirmada</th></tr></thead><tbody>${LOG.slice().reverse().map(l=>{const f=DB.find(x=>x.code===l.code);const c=f&&f.causes[l.ci];return `<tr><td>${esc(l.d)}</td><td>${esc(l.code)}${f?" · "+esc(f.name):""}</td><td>${c?esc(c.c):"—"}</td></tr>`}).join("")}</tbody></table>`:'<p class="empty">📋 Aquí aparecerán las fallas que confirmes. Cuando resuelvas una, pulsa “Esta fue la causa” en el diagnóstico.</p>';
+ $("#dbTable").innerHTML=`<table><thead><tr><th>Código</th><th>Nombre</th><th>Causas</th><th></th></tr></thead><tbody>${DB.map(f=>`<tr><td>${esc(f.code)}</td><td>${esc(f.name)}</td><td>${f.causes.length}</td><td><button class="btn" data-del="${esc(f.code)}">Eliminar</button></td></tr>`).join("")}</tbody></table>`}
+function refresh(){chips();tables();render($("#q").value)}
+document.addEventListener("click",e=>{const t=e.target.closest("button")||e.target;
+ if(t.dataset.v){document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b===t));["diag","reg","db"].forEach(v=>$("#"+v).hidden=v!==t.dataset.v)}
+ if(t.dataset.c){$("#q").value=t.dataset.c;render(t.dataset.c)}
+ if(t.dataset.ci!==undefined){LOG.push({code:t.dataset.code,ci:+t.dataset.ci,d:new Date().toLocaleString("es-CO",{dateStyle:"short",timeStyle:"short"})});save();refresh();toast("¡Gracias! Quedó registrado. La próxima vez esta causa se sugerirá antes.")}
+ if(t.dataset.del){DB=DB.filter(f=>f.code!==t.dataset.del);save();refresh()}});
+$("#q").addEventListener("input",e=>render(e.target.value));
+$("#clearReg").onclick=()=>{LOG=[];save();refresh()};
+$("#reset").onclick=()=>{DB=JSON.parse(JSON.stringify(SEED));save();refresh()};
+$("#exp").onclick=async()=>{const j=JSON.stringify(DB,null,1);$("#json").value=j;try{await navigator.clipboard.writeText(j);$("#msg").textContent="Copiado."}catch(e){$("#json").select()}};
+$("#imp").onclick=()=>{try{const d=JSON.parse($("#json").value);if(!Array.isArray(d)||!d.every(f=>f.code&&f.name&&Array.isArray(f.causes)))throw 0;DB=d;save();refresh();$("#msg").textContent="Base importada."}catch(e){$("#msg").textContent="El JSON no es válido: debe ser una lista de fallas con code, name y causes."}};
+$("#saveF").onclick=()=>{const code=$("#fCode").value.trim(),name=$("#fName").value.trim();
+ const causes=$("#fCauses").value.split("\n").map(l=>l.trim()).filter(Boolean).map((l,i,a)=>{const[c,s]=l.split("|");return{c:c.trim(),p:Math.max(10,50-i*(40/Math.max(a.length,1))),s:(s||"").split(";").map(x=>x.trim()).filter(Boolean)}});
+ if(!code||!name||!causes.length){$("#msg").textContent="Falta el código, el nombre o al menos una causa.";return}
+ const f={code,name,mach:$("#fMach").value.trim()||"—",sev:$("#fSev").value,man:$("#fMan").value.trim()||"Sin referencia",warn:$("#fSafe").value.trim(),causes};
+ const i=DB.findIndex(x=>x.code.toLowerCase()===code.toLowerCase());if(i>=0)DB[i]=f;else DB.push(f);
+ save();refresh();$("#msg").textContent="Falla guardada.";["fCode","fName","fMach","fMan","fSafe","fCauses"].forEach(id=>$("#"+id).value="")};
+const GL=[["preforma","Pieza de plástico en forma de tubo de ensayo que se calienta y se sopla para hacer el envase."],["presoplado","Primer soplado, con presión baja (P1): infla la preforma antes del soplado final."],["soplado final","Soplado con presión alta (P2): aprieta el plástico contra el molde y da la forma definitiva."],["mandril","Pieza que sostiene y gira la preforma mientras se calienta."],["varilla de estirado","Varilla que estira la preforma a lo largo mientras se sopla."],["plc","Computador industrial que controla la máquina."]];
+const SV={Alta:["🔴","Atender de inmediato"],Media:["🟠","Atender pronto"],Baja:["🟢","Puede esperar al próximo mantenimiento"]};
+let DONE={};
+function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,5000)}
+function render(text){const out=$("#out"),has=!!norm(text);$("#how").hidden=has;
+ if(!has){out.innerHTML="";return}
+ const r=DB.map(f=>({f,s:score(f,text)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,3);
+ if(!r.length){out.innerHTML=`<div class="card empty"><p><b>No encontré nada con “${esc(text)}”.</b></p><p>Revisa si está bien escrito o prueba con otras palabras. Estas fallas sí están en la base:</p><div class="chips" style="justify-content:center">${DB.slice(0,6).map(f=>`<button class="chip" data-c="${esc(f.code)}">${esc(f.name.length>38?f.name.slice(0,36)+"…":f.name)}</button>`).join("")}</div><p>¿No está la tuya? Agrégala en <b>Base de datos</b>.</p></div>`;return}
+ out.innerHTML=(r.length>1?`<p class="meta">Encontré ${r.length} fallas parecidas. Elige la que coincide con lo que ves.</p>`:"")+r.map(({f})=>{
+  const cs=ranked(f),sv=SV[f.sev]||SV.Media,txt=norm(JSON.stringify(f)),gl=GL.filter(g=>txt.includes(norm(g[0])));
+  const causes=cs.map((c,n)=>{const k=f.code+"|"+c.i,dn=c.s.filter((_,j)=>DONE[k+"|"+j]).length;
+   return `<details class="cause" ${n==0?"open":""}><summary><span class="num">${n+1}</span><span class="ct">${esc(c.c)}${n==0?' <em class="tag">Empieza aquí</em>':""}</span><span class="pc">${c.pct} %</span></summary>
+<div class="bar"><i style="width:${c.pct}%"></i></div>
+<p class="meta">Sigue los pasos en orden y márcalos al terminar: <b class="prog">${dn}/${c.s.length}</b> hechos</p>
+<ol class="steps">${c.s.map((s,j)=>`<li><label><input type="checkbox" data-k="${esc(k+"|"+j)}" ${DONE[k+"|"+j]?"checked":""}><span>${esc(s)}</span></label></li>`).join("")}</ol>
+<div class="acts"><button class="btn p" data-code="${esc(f.code)}" data-ci="${c.i}">✅ Esta fue la causa</button>${n<cs.length-1?'<button class="btn" data-next="1">No fue esta, ver la siguiente</button>':'<span class="meta">Si ninguna sirvió, consulta a personal especializado.</span>'}</div></details>`}).join("");
+  return `<article class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h2>${esc(f.name)}</h2><span class="sev ${esc(f.sev)}">${sv[0]} Severidad ${esc(f.sev)}</span></div>
+<div class="meta">Código ${esc(f.code)} · ${esc(f.mach)}</div>
+<div class="safe"><b>⚠️ Antes de empezar</b><br>${f.warn?esc(f.warn)+" ":""}Si no sabes hacer un paso o no tienes autorización, detente y avisa a personal especializado.</div>
+<h3>Posibles causas, de la más a la menos probable</h3>
+<details class="aid"><summary>¿Qué significa el porcentaje?</summary><p class="meta">Indica qué tan probable es cada causa. Parte del orden del manual y sube cuando tú confirmas esa causa.</p></details>
+${causes}
+<p class="meta">📖 Para leer más: ${esc(f.man)}. Severidad ${esc(f.sev)}: ${esc(sv[1].toLowerCase())}.</p>
+${gl.length?`<details class="aid"><summary>📘 Palabras de esta falla</summary><ul>${gl.map(g=>`<li><b>${esc(g[0])}</b>: ${esc(g[1])}</li>`).join("")}</ul></details>`:""}</article>`}).join("")}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-next]");if(b){const d=b.closest("details"),n=d.nextElementSibling;d.open=false;if(n&&n.tagName==="DETAILS"){n.open=true;n.scrollIntoView({block:"nearest"})}}});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.k){DONE[t.dataset.k]=t.checked;const d=t.closest("details"),b=[...d.querySelectorAll("input")];d.querySelector(".prog").textContent=b.filter(x=>x.checked).length+"/"+b.length}});
+load();refresh();
+</script>
+</body>
+</html>
