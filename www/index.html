@@ -75,6 +75,11 @@ nav button{display:flex;align-items:center;gap:6px}.ic{font-size:18px;line-heigh
 header nav button{background:transparent;color:var(--card);border-color:rgba(127,127,127,.55)}
 header nav button[aria-selected=true]{background:var(--card);color:var(--ink);border-color:var(--card)}
 .foot{margin-top:24px;text-align:center;color:var(--mut);font-size:14px}
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:8px 0}
+.ph figure{margin:0}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}
+.ph figcaption{font-size:13px;color:var(--mut);margin:4px 0}.ph .btn{min-height:36px;width:100%;font-size:13px}
+.pbtn{display:inline-block;margin:8px 8px 8px 0}.pn{margin-top:8px}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.92);display:grid;place-items:center;z-index:50;padding:12px}.lb img{max-width:100%;max-height:100%;border-radius:8px}
 @media (max-width:640px){
 main{padding-bottom:100px}
 header nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));gap:4px}
@@ -212,9 +217,20 @@ function render(text){const out=$("#out"),has=!!norm(text);$("#how").hidden=has;
 <details class="aid"><summary>¿Qué significa el porcentaje?</summary><p class="meta">Indica qué tan probable es cada causa. Parte del orden del manual y sube cuando tú confirmas esa causa.</p></details>
 ${causes}
 <p class="meta">📖 Para leer más: ${esc(f.man)}. Severidad ${esc(f.sev)}: ${esc(sv[1].toLowerCase())}.</p>
-${gl.length?`<details class="aid"><summary>📘 Palabras de esta falla</summary><ul>${gl.map(g=>`<li><b>${esc(g[0])}</b>: ${esc(g[1])}</li>`).join("")}</ul></details>`:""}</article>`}).join("")}
+${gl.length?`<details class="aid"><summary>📘 Palabras de esta falla</summary><ul>${gl.map(g=>`<li><b>${esc(g[0])}</b>: ${esc(g[1])}</li>`).join("")}</ul></details>`:""}<div class="photos" data-code="${esc(f.code)}"></div></article>`}).join("")}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-next]");if(b){const d=b.closest("details"),n=d.nextElementSibling;d.open=false;if(n&&n.tagName==="DETAILS"){n.open=true;n.scrollIntoView({block:"nearest"})}}});
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset.k){DONE[t.dataset.k]=t.checked;const d=t.closest("details"),b=[...d.querySelectorAll("input")];d.querySelector(".prog").textContent=b.filter(x=>x.checked).length+"/"+b.length}});
+const IDB=new Promise((ok,no)=>{const r=indexedDB.open("dx-fotos",1);r.onupgradeneeded=()=>r.result.createObjectStore("f",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const tx=(m,fn)=>IDB.then(d=>new Promise((ok,no)=>{const t=d.transaction("f",m),r=fn(t.objectStore("f"));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)}));
+function shrink(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.72))};im.onerror=()=>no(new Error("img"));im.src=u})}
+async function drawPh(el){const code=el.dataset.code;let list=[];try{list=(await tx("readonly",s=>s.getAll())).filter(p=>p.code===code).sort((a,b)=>a.id-b.id)}catch(e){}
+ el.innerHTML=`<h3>📷 Registro fotográfico</h3>${list.length?`<div class="ph">${list.map(p=>`<figure><img src="${p.d}" alt="Foto de la falla" data-big="1"><figcaption>${esc(p.t)}${p.n?" · "+esc(p.n):""}</figcaption><button class="btn" data-pdel="${p.id}">Eliminar</button></figure>`).join("")}</div>`:'<p class="meta">Aún no hay fotos de esta falla. Toma una para dejar evidencia.</p>'}
+<input type="text" class="pn" placeholder="Nota de la foto (opcional)" aria-label="Nota de la foto">
+<label class="btn p pbtn">📷 Tomar foto<input type="file" accept="image/*" capture="environment" hidden></label><label class="btn pbtn">🖼️ Elegir de la galería<input type="file" accept="image/*" hidden></label><span class="meta pm" role="status"></span>`;
+ el.querySelectorAll("input[type=file]").forEach(inp=>inp.onchange=async e=>{const f=e.target.files[0];if(!f)return;const m=el.querySelector(".pm");m.textContent="Guardando…";try{const d=await shrink(f);await tx("readwrite",s=>s.put({id:Date.now(),code,d,n:el.querySelector(".pn").value.trim(),t:new Date().toLocaleString("es-CO",{dateStyle:"short",timeStyle:"short"})}));drawPh(el)}catch(x){m.textContent="No se pudo guardar la foto. Intenta de nuevo."}});
+ el.querySelectorAll("[data-pdel]").forEach(b=>b.onclick=async()=>{if(b.dataset.sure){await tx("readwrite",s=>s.delete(+b.dataset.pdel));drawPh(el)}else{b.dataset.sure=1;b.textContent="Toca otra vez para borrar"}});
+ el.querySelectorAll("[data-big]").forEach(i=>i.onclick=()=>{const o=document.createElement("div");o.className="lb";o.innerHTML='<img alt="Foto ampliada">';o.firstChild.src=i.src;o.onclick=()=>o.remove();document.body.appendChild(o)})}
+new MutationObserver(()=>document.querySelectorAll(".photos:not([data-ok])").forEach(el=>{el.dataset.ok=1;drawPh(el)})).observe(document.querySelector("#out"),{childList:true});
 load();refresh();
 </script>
 </body>
