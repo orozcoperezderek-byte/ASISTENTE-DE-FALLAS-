@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Diagnóstico de fallas</title>
+<script src="jspdf.umd.min.js"></script><script src="jspdf.plugin.autotable.min.js"></script><script src="xlsx.mini.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -296,6 +297,7 @@ function drawDash(){const el=$("#dash");if(!el)return;
  const mqs=[...new Set(all.map(e=>e.mq))].sort();if(ST.mq&&!mqs.includes(ST.mq))ST.mq="";
  const byF=cnt(ev,e=>e.code).map(r=>({...r,l:r.k+" · "+nameOf(r.k)})),byM=cnt(inP,e=>e.mq).map(r=>({...r,l:r.k}));
  let h=`<div class="card"><h2>Estadísticas de fallas</h2><div class="row"><div><label for="dMq">Máquina</label><select id="dMq"><option value="">Todas</option>${mqs.map(m=>`<option${m===ST.mq?" selected":""}>${esc(m)}</option>`).join("")}</select></div><div><label for="dPer">Período</label><select id="dPer">${[[0,"Todo"],[7,"Últimos 7 días"],[30,"Últimos 30 días"],[90,"Últimos 90 días"]].map(p=>`<option value="${p[0]}"${p[0]===ST.per?" selected":""}>${p[1]}</option>`).join("")}</select></div></div>`;
+ h+=`<div class="acts" style="margin-top:12px"><button class="btn p" data-dexp="pdf">Exportar PDF</button><button class="btn p" data-dexp="xlsx">Exportar Excel</button></div><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="expPh" checked style="width:22px;height:22px;padding:0">Incluir fotos y notas en el PDF</label><p class="meta" id="expm" role="status"></p>`;
  if(ST.demo)h+=`<div class="safe"><b>Datos de ejemplo.</b> No son reales. <button class="btn" data-ddemo="0">Salir del ejemplo</button></div>`;
  h+=`</div>`;
  if(!all.length){el.innerHTML=h+`<div class="card empty"><p><b>Aún no hay datos para mostrar.</b></p><p>Cada vez que resuelvas una falla y pulses “Esta fue la causa”, queda registrada aquí. Indica la máquina en la pantalla de diagnóstico para agrupar por máquina.</p><button class="btn p" data-ddemo="1">Ver un ejemplo</button></div>`;return}
@@ -313,9 +315,51 @@ $("#dash").addEventListener("click",e=>{const b=e.target.closest("button");if(!b
  if(d.dsel!==undefined)ST.sel=ST.sel===d.dsel?"":d.dsel;else if(d.dmq!==undefined)ST.mq=ST.mq===d.dmq?"":d.dmq;
  else if(d.ddemo!==undefined){ST.demo=d.ddemo==="1";ST.sel="";ST.mq=""}
  else if(d.dgo){document.querySelector('nav [data-v="diag"]').click();$("#q").value=d.dgo;render(d.dgo);scrollTo(0,0);return}
+ else if(d.dexp){doExport(d.dexp);return}
  else return;drawDash()});
 $("#dash").addEventListener("change",e=>{if(e.target.id==="dMq")ST.mq=e.target.value;if(e.target.id==="dPer")ST.per=+e.target.value;ST.sel="";drawDash()});
 const _tb=tables;tables=function(){_tb();$("#mqs").innerHTML=[...new Set([...LOG.map(l=>l.mq).filter(Boolean),...DB.map(f=>f.mach).filter(m=>m&&m!=="—")])].map(m=>`<option value="${esc(m)}">`).join("");drawDash()};
+function getData(){const all=evs(),cut=ST.per?Date.now()-ST.per*864e5:0,inP=all.filter(e=>!cut||e.ts>=cut),ev=inP.filter(e=>!ST.mq||e.mq===ST.mq).sort((a,b)=>b.ts-a.ts);return{ev,inP,byF:cnt(ev,e=>e.code),byM:cnt(inP,e=>e.mq)}}
+const fdt=t=>t?new Date(t).toLocaleString("es-CO",{dateStyle:"short",timeStyle:"short"}):"Sin fecha";
+const perTxt=()=>({0:"Todo",7:"Últimos 7 días",30:"Últimos 30 días",90:"Últimos 90 días"}[ST.per]);
+const causeOf=(code,ci)=>{const f=DB.find(x=>x.code===code);return f&&f.causes[ci]?f.causes[ci].c:"—"};
+const topCause=(ev,code)=>{const c=cnt(ev.filter(e=>e.code===code),e=>e.ci)[0];return c?causeOf(code,+c.k):"—"};
+const lastOf=(ev,code)=>fdt(Math.max(0,...ev.filter(e=>e.code===code).map(e=>e.ts)));
+const topFaultOfM=(inP,m)=>{const c=cnt(inP.filter(e=>e.mq===m),e=>e.code)[0];return c?c.k+" - "+nameOf(c.k)+" ("+c.n+")":"—"};
+const fname=ext=>"reporte-fallas-"+(ST.mq||"todas").replace(/[^a-z0-9]+/gi,"-")+"-"+new Date().toISOString().slice(0,10)+"."+ext;
+async function outFile(name,b64,mime){const P=window.Capacitor&&Capacitor.Plugins;
+ if(P&&P.Filesystem&&P.Share&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()){const r=await P.Filesystem.writeFile({path:name,data:b64,directory:"CACHE"});await P.Share.share({title:name,files:[r.uri],dialogTitle:"Enviar o guardar el reporte"});return "Listo."}
+ const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([u],{type:mime}));a.download=name;document.body.appendChild(a);a.click();a.remove();return "Archivo descargado: "+name}
+const imgSz=src=>new Promise(ok=>{const i=new Image();i.onload=()=>ok({w:i.width,h:i.height});i.onerror=()=>ok({w:4,h:3});i.src=src});
+async function mkPdf(d){if(!window.jspdf)throw new Error("Falta la librería de PDF");
+ const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
+ doc.setFontSize(18);doc.text("Reporte de fallas",14,18);doc.setFontSize(10);doc.setTextColor(90);
+ doc.text("Máquina: "+(ST.mq||"Todas")+"   |   Período: "+perTxt()+"   |   Generado: "+fdt(Date.now())+(myName()?"   |   Por: "+myName():""),14,25);doc.setTextColor(0);
+ doc.setFontSize(11);doc.text("Eventos: "+d.ev.length+"     Fallas distintas: "+d.byF.length+"     Más recurrente: "+(d.byF[0]?d.byF[0].k+" ("+d.byF[0].n+")":"—"),14,33);
+ doc.autoTable({startY:38,head:[["Código","Falla","Veces","Última vez","Causa más confirmada"]],body:d.byF.slice(0,15).map(r=>[r.k,nameOf(r.k),r.n,lastOf(d.ev,r.k),topCause(d.ev,r.k)]),styles:{fontSize:9},headStyles:{fillColor:[11,110,106]}});
+ if(d.byM.length)doc.autoTable({startY:doc.lastAutoTable.finalY+8,head:[["Máquina","Eventos","Falla más frecuente"]],body:d.byM.map(m=>[m.k,m.n,topFaultOfM(d.inP,m.k)]),styles:{fontSize:9},headStyles:{fillColor:[11,110,106]}});
+ if($("#expPh")&&$("#expPh").checked){const codes=d.byF.map(r=>r.k),ph=(await tx("readonly",s=>s.getAll())).filter(p=>codes.includes(p.code));
+  if(ph.length){doc.addPage();let y=16;doc.setFontSize(15);doc.text("Registro fotográfico",14,y);y+=8;
+   for(const c of codes){const ps=ph.filter(p=>p.code===c).sort((a,b)=>a.id-b.id);if(!ps.length)continue;
+    if(y>265){doc.addPage();y=16}doc.setFontSize(12);doc.setFont(undefined,"bold");doc.text(c+" - "+nameOf(c),14,y);doc.setFont(undefined,"normal");y+=6;
+    for(const p of ps){const s=await imgSz(p.d),w=60,hh=Math.min(70,w*s.h/s.w),ww=hh===70?70*s.w/s.h:w;doc.setFontSize(9);
+     const tx2=doc.splitTextToSize((p.n||"Sin nota"),115),th=tx2.length*4+10,rh=Math.max(hh,th)+6;if(y+rh>285){doc.addPage();y=16}
+     doc.addImage(p.d,"JPEG",14,y,ww,hh);doc.setTextColor(90);doc.text(p.t+(p.a?" - "+p.a:""),14+w+8,y+4);doc.setTextColor(0);doc.text(tx2,14+w+8,y+10);y+=rh}}}}
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(120);doc.text("Página "+i+" de "+n,196,291,{align:"right"})}
+ return{name:fname("pdf"),mime:"application/pdf",b64:doc.output("datauristring").split("base64,")[1]}}
+async function mkXlsx(d){if(!window.XLSX)throw new Error("Falta la librería de Excel");
+ const X=window.XLSX,wb=X.utils.book_new(),add=(n,rows,w)=>{const s=X.utils.aoa_to_sheet(rows);s["!cols"]=w.map(x=>({wch:x}));X.utils.book_append_sheet(wb,s,n)};
+ add("Resumen",[["Reporte de fallas"],["Máquina",ST.mq||"Todas"],["Período",perTxt()],["Generado",fdt(Date.now())],["Por",myName()],[],["Eventos",d.ev.length],["Fallas distintas",d.byF.length],["Más recurrente",d.byF[0]?d.byF[0].k+" - "+nameOf(d.byF[0].k)+" ("+d.byF[0].n+")":"—"]],[20,60]);
+ add("Fallas recurrentes",[["Código","Falla","Veces","Última vez","Causa más confirmada"],...d.byF.map(r=>[r.k,nameOf(r.k),r.n,lastOf(d.ev,r.k),topCause(d.ev,r.k)])],[12,50,8,18,45]);
+ add("Por máquina",[["Máquina","Eventos","Falla más frecuente"],...d.byM.map(m=>[m.k,m.n,topFaultOfM(d.inP,m.k)])],[24,10,60]);
+ add("Detalle de eventos",[["Fecha","Máquina","Código","Falla","Causa confirmada"],...d.ev.map(e=>[fdt(e.ts),e.mq,e.code,nameOf(e.code),causeOf(e.code,e.ci)])],[18,24,12,50,45]);
+ const codes=d.byF.map(r=>r.k),ph=(await tx("readonly",s=>s.getAll())).filter(p=>codes.includes(p.code)).sort((a,b)=>a.id-b.id);
+ add("Notas de fotos",[["Fecha","Autor","Código","Falla","Nota"],...ph.map(p=>[p.t,p.a||"",p.code,nameOf(p.code),p.n||""])],[18,18,12,45,70]);
+ const bd=[["Código","Falla","Máquina","Severidad","Causa","Pasos"]];DB.forEach(f=>f.causes.forEach(c=>bd.push([f.code,f.name,f.mach,f.sev,c.c,c.s.join(" > ")])));add("Base de fallas",bd,[12,45,24,10,45,90]);
+ return{name:fname("xlsx"),mime:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",b64:X.write(wb,{bookType:"xlsx",type:"base64"})}}
+async function doExport(kind){const m=$("#expm");if(ST.demo){m.textContent="Sal del ejemplo para exportar datos reales.";return}
+ const d=getData();if(!d.ev.length){m.textContent="No hay eventos en este período para exportar.";return}
+ m.textContent="Preparando el archivo…";try{const o=kind==="pdf"?await mkPdf(d):await mkXlsx(d);m.textContent=await outFile(o.name,o.b64,o.mime)}catch(e){m.textContent="No se pudo exportar. "+(e&&e.message||"")}}
 load();refresh();
 </script>
 </body>
