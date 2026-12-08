@@ -88,7 +88,7 @@ header nav button[aria-selected=true]{background:var(--card);color:var(--ink);bo
 @media (max-width:640px){
 main{padding-bottom:100px}
 header nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));gap:4px}
-header nav button{flex:1;flex-direction:column;justify-content:center;gap:2px;border:0;border-radius:10px;font-size:14px;min-height:52px;color:var(--mut);background:transparent}
+header nav button{flex:1;flex-direction:column;justify-content:center;gap:2px;border:0;border-radius:10px;font-size:13px;min-height:52px;color:var(--mut);background:transparent}
 header nav button[aria-selected=true]{background:var(--bg);color:var(--acc)}
 .toast{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 .acts .btn{flex:1 1 100%}
@@ -104,6 +104,7 @@ header nav button[aria-selected=true]{background:var(--bg);color:var(--acc)}
   <button role="tab" data-v="diag" aria-selected="true"><span class="ic">🔍</span><span>Diagnosticar</span></button>
   <button role="tab" data-v="reg" aria-selected="false"><span class="ic">📋</span><span>Registro</span></button>
   <button role="tab" data-v="db" aria-selected="false"><span class="ic">📚</span><span>Base de datos</span></button>
+  <button role="tab" data-v="share" aria-selected="false"><span class="ic">🔄</span><span>Compartir</span></button>
  </nav>
 </header>
 
@@ -153,6 +154,19 @@ header nav button[aria-selected=true]{background:var(--bg);color:var(--acc)}
   <textarea id="json" rows="4" placeholder="Pegue aquí un JSON para importar" aria-label="JSON"></textarea>
  </div>
 </section>
+<section id="share" hidden>
+ <div class="card"><h2>Compartir con el equipo</h2>
+  <p class="meta">Envía tus fallas, tu registro y tus fotos con notas a un compañero, o recibe los suyos. Todo se combina: no se borra nada de lo que ya tienes.</p>
+  <label for="myName">Tu nombre (aparece en tus fotos)</label><input id="myName" placeholder="Ej. Carlos Pérez" autocomplete="name"></div>
+ <div class="card"><h3>📤 Enviar mi información</h3>
+  <p class="meta">Se crea un archivo y se abre el menú para enviarlo por WhatsApp, correo u otra app.</p>
+  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="incPh" checked style="width:22px;height:22px;padding:0">Incluir fotos y notas (el archivo pesa más)</label>
+  <p><button class="btn p" id="sendPack">Preparar y enviar</button></p></div>
+ <div class="card"><h3>📥 Recibir de un compañero</h3>
+  <p class="meta">1. Descarga el archivo que te enviaron. 2. Pulsa el botón y elígelo.</p>
+  <label class="btn p pbtn">Elegir archivo recibido<input type="file" id="recvPack" accept=".json,application/json" hidden></label></div>
+ <p id="shm" class="meta" role="status"></p>
+</section>
 <p class="foot">Guía de apoyo basada en los manuales cargados. Ante cualquier duda, consulta a personal especializado.</p>
 </main>
 
@@ -184,7 +198,7 @@ function tables(){
  $("#dbTable").innerHTML=`<table><thead><tr><th>Código</th><th>Nombre</th><th>Causas</th><th></th></tr></thead><tbody>${DB.map(f=>`<tr><td>${esc(f.code)}</td><td>${esc(f.name)}</td><td>${f.causes.length}</td><td><button class="btn" data-del="${esc(f.code)}">Eliminar</button></td></tr>`).join("")}</tbody></table>`}
 function refresh(){chips();tables();render($("#q").value)}
 document.addEventListener("click",e=>{const t=e.target.closest("button")||e.target;
- if(t.dataset.v){document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b===t));["diag","reg","db"].forEach(v=>$("#"+v).hidden=v!==t.dataset.v)}
+ if(t.dataset.v){document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b===t));["diag","reg","db","share"].forEach(v=>$("#"+v).hidden=v!==t.dataset.v)}
  if(t.dataset.c){$("#q").value=t.dataset.c;render(t.dataset.c)}
  if(t.dataset.ci!==undefined){LOG.push({code:t.dataset.code,ci:+t.dataset.ci,d:new Date().toLocaleString("es-CO",{dateStyle:"short",timeStyle:"short"})});save();refresh();toast("¡Gracias! Quedó registrado. La próxima vez esta causa se sugerirá antes.")}
  if(t.dataset.del){DB=DB.filter(f=>f.code!==t.dataset.del);save();refresh()}});
@@ -196,7 +210,7 @@ $("#imp").onclick=()=>{try{const d=JSON.parse($("#json").value);if(!Array.isArra
 $("#saveF").onclick=()=>{const code=$("#fCode").value.trim(),name=$("#fName").value.trim();
  const causes=$("#fCauses").value.split("\n").map(l=>l.trim()).filter(Boolean).map((l,i,a)=>{const[c,s]=l.split("|");return{c:c.trim(),p:Math.max(10,50-i*(40/Math.max(a.length,1))),s:(s||"").split(";").map(x=>x.trim()).filter(Boolean)}});
  if(!code||!name||!causes.length){$("#msg").textContent="Falta el código, el nombre o al menos una causa.";return}
- const f={code,name,mach:$("#fMach").value.trim()||"—",sev:$("#fSev").value,man:$("#fMan").value.trim()||"Sin referencia",warn:$("#fSafe").value.trim(),causes};
+ const f={u:Date.now(),code,name,mach:$("#fMach").value.trim()||"—",sev:$("#fSev").value,man:$("#fMan").value.trim()||"Sin referencia",warn:$("#fSafe").value.trim(),causes};
  const i=DB.findIndex(x=>x.code.toLowerCase()===code.toLowerCase());if(i>=0)DB[i]=f;else DB.push(f);
  save();refresh();$("#msg").textContent="Falla guardada.";["fCode","fName","fMach","fMan","fSafe","fCauses"].forEach(id=>$("#"+id).value="")};
 const GL=[["preforma","Pieza de plástico en forma de tubo de ensayo que se calienta y se sopla para hacer el envase."],["presoplado","Primer soplado, con presión baja (P1): infla la preforma antes del soplado final."],["soplado final","Soplado con presión alta (P2): aprieta el plástico contra el molde y da la forma definitiva."],["mandril","Pieza que sostiene y gira la preforma mientras se calienta."],["varilla de estirado","Varilla que estira la preforma a lo largo mientras se sopla."],["plc","Computador industrial que controla la máquina."]];
@@ -229,15 +243,36 @@ const IDB=new Promise((ok,no)=>{const r=indexedDB.open("dx-fotos",1);r.onupgrade
 const tx=(m,fn)=>IDB.then(d=>new Promise((ok,no)=>{const t=d.transaction("f",m),r=fn(t.objectStore("f"));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)}));
 function shrink(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.72))};im.onerror=()=>no(new Error("img"));im.src=u})}
 async function drawPh(el,pend){const code=el.dataset.code;let list=[];try{list=(await tx("readonly",s=>s.getAll())).filter(p=>p.code===code).sort((a,b)=>a.id-b.id)}catch(e){}
- const rec=list.map(p=>`<div class="pr"><img src="${p.d}" alt="Foto de la falla" data-big="1"><div class="pt"><div class="meta">${esc(p.t)}</div><p class="pnote">${p.n?esc(p.n):"<i>Sin nota</i>"}</p><button class="btn" data-pdel="${p.id}">Eliminar</button></div></div>`).join("");
+ const rec=list.map(p=>`<div class="pr"><img src="${p.d}" alt="Foto de la falla" data-big="1"><div class="pt"><div class="meta">${esc(p.t)}${p.a?" · "+esc(p.a):""}</div><p class="pnote">${p.n?esc(p.n):"<i>Sin nota</i>"}</p><button class="btn" data-pdel="${p.id}">Eliminar</button></div></div>`).join("");
  el.innerHTML=`<h3>📷 Registro fotográfico</h3>${rec||(pend?"":'<p class="meta">Aún no hay fotos de esta falla. Toma una para dejar evidencia.</p>')}`+(pend?`<div class="pr pnew"><img src="${pend}" alt="Vista previa de la foto"><div class="pt"><label>Nota o comentario de la foto</label><textarea class="pn" rows="4" placeholder="Escribe aquí lo que observas: qué pasó, dónde está, qué se hizo..."></textarea><div class="acts"><button class="btn p" data-psave>💾 Guardar registro</button><button class="btn" data-pcancel>Cancelar</button></div><span class="meta pm" role="status"></span></div></div>`:`<label class="btn p pbtn">📷 Tomar foto<input type="file" accept="image/*" capture="environment" hidden></label><label class="btn pbtn">🖼️ Elegir de la galería<input type="file" accept="image/*" hidden></label><span class="meta pm" role="status"></span>`);
  el.querySelectorAll("input[type=file]").forEach(inp=>inp.onchange=async e=>{const f=e.target.files[0];if(!f)return;const m=el.querySelector(".pm");m.textContent="Cargando foto…";try{drawPh(el,await shrink(f))}catch(x){m.textContent="No se pudo leer la foto. Intenta de nuevo."}});
  const sv=el.querySelector("[data-psave]");if(sv){const ta=el.querySelector(".pn");ta.focus();el.scrollIntoView({block:"nearest"});
-  sv.onclick=async()=>{const m=el.querySelector(".pm");sv.disabled=true;m.textContent="Guardando…";try{await tx("readwrite",s=>s.put({id:Date.now(),code,d:pend,n:ta.value.trim(),t:new Date().toLocaleString("es-CO",{dateStyle:"short",timeStyle:"short"})}));drawPh(el)}catch(x){sv.disabled=false;m.textContent="No se pudo guardar. Intenta de nuevo."}};
+  sv.onclick=async()=>{const m=el.querySelector(".pm");sv.disabled=true;m.textContent="Guardando…";try{await tx("readwrite",s=>s.put({id:Date.now(),a:myName(),code,d:pend,n:ta.value.trim(),t:new Date().toLocaleString("es-CO",{dateStyle:"short",timeStyle:"short"})}));drawPh(el)}catch(x){sv.disabled=false;m.textContent="No se pudo guardar. Intenta de nuevo."}};
   el.querySelector("[data-pcancel]").onclick=()=>drawPh(el)}
  el.querySelectorAll("[data-pdel]").forEach(b=>b.onclick=async()=>{if(b.dataset.sure){await tx("readwrite",s=>s.delete(+b.dataset.pdel));drawPh(el)}else{b.dataset.sure=1;b.textContent="Toca otra vez para borrar"}});
  el.querySelectorAll("[data-big]").forEach(i=>i.onclick=()=>{const o=document.createElement("div");o.className="lb";o.innerHTML='<img alt="Foto ampliada">';o.firstChild.src=i.src;o.onclick=()=>o.remove();document.body.appendChild(o)})}
 new MutationObserver(()=>document.querySelectorAll(".photos:not([data-ok])").forEach(el=>{el.dataset.ok=1;drawPh(el)})).observe(document.querySelector("#out"),{childList:true});
+const myName=()=>{try{return localStorage.getItem("dx-name")||""}catch(e){return ""}};
+async function sendPack(){const m=$("#shm");m.textContent="Preparando…";try{
+ const fotos=$("#incPh").checked?await tx("readonly",s=>s.getAll()):[];
+ const data=JSON.stringify({v:1,app:"dx",autor:myName(),fecha:new Date().toISOString(),fallas:DB,registro:LOG,fotos});
+ const name="fallas-"+(myName()||"equipo").replace(/[^a-z0-9]+/gi,"-")+"-"+new Date().toISOString().slice(0,10)+".json";
+ const P=window.Capacitor&&Capacitor.Plugins;
+ if(P&&P.Filesystem&&P.Share&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()){const r=await P.Filesystem.writeFile({path:name,data,directory:"CACHE",encoding:"utf8"});await P.Share.share({title:"Base de fallas",text:"Paquete de fallas y registros",files:[r.uri],dialogTitle:"Enviar a un compañero"});m.textContent="Listo."}
+ else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove();m.textContent="Archivo descargado: "+name}
+ }catch(e){m.textContent="No se pudo preparar el archivo."+(e&&e.message?" ("+e.message+")":"")}}
+async function importPack(file){const m=$("#shm");m.textContent="Leyendo…";try{
+ const d=JSON.parse(await file.text());if(d.app!=="dx"||!Array.isArray(d.fallas))throw 0;
+ let nf=0,uf=0,nr=0,np=0;
+ for(const f of d.fallas){if(!f||!f.code||!f.name||!Array.isArray(f.causes))continue;const i=DB.findIndex(x=>x.code.toLowerCase()===f.code.toLowerCase());if(i<0){DB.push(f);nf++}else if((f.u||0)>(DB[i].u||0)){DB[i]=f;uf++}}
+ const k=l=>l.code+"|"+l.ci+"|"+l.d,have=new Set(LOG.map(k));
+ for(const l of d.registro||[]){if(l&&l.code&&!have.has(k(l))){LOG.push(l);have.add(k(l));nr++}}
+ const ids=new Set(await tx("readonly",s=>s.getAllKeys())),add=(d.fotos||[]).filter(p=>p&&p.id&&p.d&&!ids.has(p.id));
+ if(add.length){await tx("readwrite",s=>{add.forEach(p=>s.put(p))});np=add.length}
+ save();refresh();m.textContent=`Listo: ${nf} fallas nuevas, ${uf} actualizadas, ${nr} registros y ${np} fotos agregadas.`;
+ }catch(e){m.textContent="Ese archivo no es un paquete válido de esta app."}}
+$("#sendPack").onclick=sendPack;$("#recvPack").onchange=e=>{const f=e.target.files[0];if(f)importPack(f);e.target.value=""};
+$("#myName").value=myName();$("#myName").oninput=e=>{try{localStorage.setItem("dx-name",e.target.value.trim())}catch(x){}};
 load();refresh();
 </script>
 </body>
